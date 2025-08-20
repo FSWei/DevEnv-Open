@@ -1,0 +1,67 @@
+# DevEnv 前端服务 - 生产环境优化版本
+# 多阶段构建，使用Nginx提供静态文件服务
+
+# 构建阶段
+FROM node:18-alpine AS build-stage
+
+# 安装构建依赖
+RUN apk add --no-cache \
+  python3 \
+  make \
+  g++
+
+WORKDIR /app
+
+# 设置npm镜像源加速
+RUN npm config set registry https://registry.npmmirror.com && \
+  npm config set sass_binary_site https://registry.npmmirror.com/-/binary/node-sass/
+
+# 复制依赖配置文件
+COPY package*.json ./
+
+# 安装依赖（使用npm ci确保一致性）
+RUN npm ci --only=production && npm cache clean --force
+
+# 复制源代码
+COPY . .
+
+# 构建生产版本
+ENV NODE_ENV=production
+RUN npm run build
+
+# 生产阶段 - 使用优化的Nginx镜像
+FROM nginx:1.25-alpine AS production-stage
+
+# 安装必要工具
+RUN apk add --no-cache \
+  tzdata \
+  curl \
+  && cp /usr/share/zoneinfo/Asia/Shanghai /etc/localtime \
+  && echo "Asia/Shanghai" > /etc/timezone \
+  && apk del tzdata
+
+# 创建nginx用户目录
+RUN mkdir -p /var/cache/nginx && \
+  chown -R nginx:nginx /var/cache/nginx && \
+  chown -R nginx:nginx /var/log/nginx && \
+  touch /var/run/nginx.pid && \
+  chown -R nginx:nginx /var/run/nginx.pid
+
+# 复制构建产物
+COPY --from=build-stage --chown=nginx:nginx /app/dist /usr/share/nginx/html
+
+# 复制生产环境nginx配置
+COPY nginx.production.conf /etc/nginx/nginx.conf
+
+# 切换到非特权用户
+USER nginx
+
+# 暴露端口
+EXPOSE 80
+
+# 健康检查
+HEALTHCHECK --interval=30s --timeout=10s --start-period=30s --retries=3 \
+  CMD curl -f http://localhost:80/health || exit 1
+
+# 启动nginx
+CMD ["nginx", "-g", "daemon off;"]

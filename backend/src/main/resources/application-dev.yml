@@ -1,0 +1,66 @@
+# 开发环境配置
+
+spring:
+  datasource:
+    url: jdbc:mysql://localhost:3307/devenv_opensource?useUnicode=true&characterEncoding=UTF-8&useSSL=false&serverTimezone=Asia/Shanghai&allowPublicKeyRetrieval=true
+    username: devenv
+    password: devenv123
+    
+  jpa:
+    hibernate:
+      ddl-auto: update
+    show-sql: true
+    properties:
+      hibernate:
+        format_sql: true
+        
+  redis:
+    host: localhost
+    port: 6379
+    
+devenv:
+  # 开发环境启用调试模式
+  debug: true
+  
+  # 脚本生成配置
+  script:
+    output-path: ./temp/scripts/
+    
+  # 文件上传配置
+  upload:
+    path: ./temp/uploads/
+    
+  # JWT配置（开发环境使用较短的过期时间）
+  jwt:
+    secret: dev_jwt_secret_for_testing_only_do_not_use_in_production
+    expiration: 3600000  # 1小时
+    
+  # 开发环境插件配置
+  plugins:
+    auth:
+      jwt:
+        expiration: 3600  # 1小时
+    notification:
+      # 开发环境启用控制台输出
+      console-enabled: true
+
+# 开发环境日志配置
+logging:
+  level:
+    com.devenv: DEBUG
+    org.springframework.web: DEBUG
+    org.springframework.security: DEBUG
+    org.hibernate.SQL: DEBUG
+    org.hibernate.type.descriptor.sql.BasicBinder: TRACE
+  pattern:
+    console: "%clr(%d{yyyy-MM-dd HH:mm:ss.SSS}){faint} %clr([%thread]){cyan} %clr(%-5level){highlight} %clr(%logger{36}){magenta} - %msg%n"
+
+# 开发环境管理端点
+management:
+  endpoints:
+    web:
+      exposure:
+        include: "*"
+  endpoint:
+    health:
+      show-details: always

@@ -1,0 +1,108 @@
+server:
+  port: 8081
+  servlet:
+    context-path: /api
+  tomcat:
+    threads:
+      max: 50          # 减少最大线程数
+      min-spare: 5     # 减少最小空闲线程
+    max-connections: 200 # 限制最大连接数
+    accept-count: 50   # 减少等待队列
+    connection-timeout: 20000
+
+spring:
+  application:
+    name: devenv-opensource-backend
+  
+  # 数据库配置
+  datasource:
+    url: ${SPRING_DATASOURCE_URL:jdbc:mysql://mysql:3306/devenv_opensource?useUnicode=true&characterEncoding=UTF-8&useSSL=false&serverTimezone=Asia/Shanghai&allowPublicKeyRetrieval=true}
+    username: ${SPRING_DATASOURCE_USERNAME:devenv}
+    password: ${SPRING_DATASOURCE_PASSWORD:devenv123}
+    driver-class-name: com.mysql.cj.jdbc.Driver
+    hikari:
+      maximum-pool-size: 5    # 减少连接池大小
+      minimum-idle: 2
+      connection-timeout: 30000
+      idle-timeout: 300000
+      max-lifetime: 900000
+      leak-detection-threshold: 60000
+    
+  # JPA配置
+  jpa:
+    hibernate:
+      ddl-auto: update  # 开源版本使用update，允许自动更新schema
+    show-sql: false
+    properties:
+      hibernate:
+        dialect: org.hibernate.dialect.MySQLDialect
+        format_sql: false
+        connection:
+          characterEncoding: UTF-8
+          useUnicode: true
+        globally_quoted_identifiers: true
+        jdbc:
+          time_zone: Asia/Shanghai
+          batch_size: 20
+          fetch_size: 50
+        cache:
+          # 默认禁用缓存，适合低内存服务器
+          use_second_level_cache: false
+          use_query_cache: false
+        
+  # Redis配置
+  data:
+    redis:
+      host: ${SPRING_DATA_REDIS_HOST:redis}
+      port: ${SPRING_DATA_REDIS_PORT:6379}
+      password: ${SPRING_DATA_REDIS_PASSWORD:}
+      database: 0
+      timeout: 2000ms
+      lettuce:
+        pool:
+          max-active: 8
+          max-wait: -1ms
+          max-idle: 8
+          min-idle: 0
+
+# 日志配置
+logging:
+  level:
+    com.devenv: INFO
+    org.springframework.web: WARN
+    org.hibernate.SQL: WARN
+    org.springframework.security: INFO
+  pattern:
+    console: "%d{yyyy-MM-dd HH:mm:ss} [%thread] %-5level %logger{36} - %msg%n"
+    file: "%d{yyyy-MM-dd HH:mm:ss} [%thread] %-5level %logger{36} - %msg%n"
+  file:
+    name: /app/logs/devenv-opensource.log
+    max-size: 100MB
+    max-history: 30
+
+# DevEnv应用配置
+devenv:
+  # 镜像检测配置
+  mirror:
+    check-interval: 300000  # 5分钟检测一次
+    timeout: 10000         # 10秒超时
+  
+  # 脚本生成配置
+  script:
+    template-path: classpath:templates/
+    output-path: /tmp/devenv/scripts/
+    
+  # 文件上传配置
+  upload:
+    max-file-size: 10MB
+    max-request-size: 50MB
+
+# 监控配置
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,metrics
+  endpoint:
+    health:
+      show-details: when-authorized

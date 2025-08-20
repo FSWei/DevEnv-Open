@@ -1,0 +1,56 @@
+{
+  "mirrors": {
+    "china": {
+      "name": "中国镜像源",
+      "description": "适用于中国大陆用户，提供更快的下载速度",
+      "sources": {
+        "npm": "https://registry.npmmirror.com/",
+        "yarn": "https://registry.npmmirror.com/",
+        "pip": "https://pypi.tuna.tsinghua.edu.cn/simple/",
+        "maven": "https://maven.aliyun.com/repository/public/",
+        "docker": "https://registry.docker-cn.com",
+        "apt": "https://mirrors.tuna.tsinghua.edu.cn/ubuntu/",
+        "yum": "https://mirrors.tuna.tsinghua.edu.cn/centos/",
+        "homebrew": "https://mirrors.tuna.tsinghua.edu.cn/git/homebrew/brew.git"
+      }
+    },
+    "global": {
+      "name": "全球官方源",
+      "description": "官方默认镜像源，全球通用",
+      "sources": {
+        "npm": "https://registry.npmjs.org/",
+        "yarn": "https://registry.yarnpkg.com/",
+        "pip": "https://pypi.org/simple/",
+        "maven": "https://repo1.maven.org/maven2/",
+        "docker": "https://registry.hub.docker.com",
+        "apt": "http://archive.ubuntu.com/ubuntu/",
+        "yum": "http://mirror.centos.org/centos/",
+        "homebrew": "https://github.com/Homebrew/brew.git"
+      }
+    },
+    "europe": {
+      "name": "欧洲镜像源",
+      "description": "适用于欧洲用户",
+      "sources": {
+        "npm": "https://registry.npmjs.org/",
+        "yarn": "https://registry.yarnpkg.com/",
+        "pip": "https://pypi.org/simple/",
+        "maven": "https://repo1.maven.org/maven2/",
+        "docker": "https://registry.hub.docker.com",
+        "apt": "http://archive.ubuntu.com/ubuntu/",
+        "yum": "http://mirror.centos.org/centos/",
+        "homebrew": "https://github.com/Homebrew/brew.git"
+      }
+    }
+  },
+  "defaultMirror": "china",
+  "mirrorDetection": {
+    "enabled": true,
+    "timeout": 5000,
+    "testUrls": {
+      "china": "https://registry.npmmirror.com/",
+      "global": "https://registry.npmjs.org/",
+      "europe": "https://registry.npmjs.org/"
+    }
+  }
+}

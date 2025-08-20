@@ -1,0 +1,22 @@
+# 简化版Dockerfile - 使用预构建的jar包
+FROM openjdk:17-jre-slim
+
+# 设置工作目录
+WORKDIR /app
+
+# 复制预构建的jar文件
+COPY target/devenv-opensource-1.0.0.jar app.jar
+
+# 创建非root用户
+RUN groupadd -r appuser && useradd -r -g appuser appuser
+RUN chown -R appuser:appuser /app
+USER appuser
+
+# 暴露端口
+EXPOSE 8080
+
+# 优化JVM参数
+ENV JAVA_OPTS="-Xms256m -Xmx512m -XX:+UseG1GC"
+
+# 启动应用
+CMD ["sh", "-c", "java $JAVA_OPTS -jar app.jar"]

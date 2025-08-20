@@ -1,0 +1,100 @@
+# DevEnv 后端服务 - 生产环境优化版本
+# 多阶段构建，减小镜像体积，提升安全性
+
+# 构建阶段
+FROM openjdk:17-jdk-slim AS builder
+
+WORKDIR /app
+
+# 配置apt国内源 - 使用阿里云镜像源
+RUN sed -i 's/deb.debian.org/mirrors.aliyun.com/g' /etc/apt/sources.list && \
+  sed -i 's/security.debian.org/mirrors.aliyun.com/g' /etc/apt/sources.list
+
+# 安装构建工具
+RUN apt-get update && apt-get install -y \
+  curl \
+  wget \
+  maven \
+  && rm -rf /var/lib/apt/lists/*
+
+# 配置Maven使用阿里云镜像
+RUN mkdir -p /root/.m2 && \
+  echo '<settings xmlns="http://maven.apache.org/SETTINGS/1.0.0" \
+  xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" \
+  xsi:schemaLocation="http://maven.apache.org/SETTINGS/1.0.0 \
+  https://maven.apache.org/xsd/settings-1.0.0.xsd"> \
+  <mirrors> \
+  <mirror> \
+  <id>aliyunmaven</id> \
+  <mirrorOf>central</mirrorOf> \
+  <name>阿里云公共仓库</name> \
+  <url>https://maven.aliyun.com/repository/public</url> \
+  </mirror> \
+  </mirrors> \
+  </settings>' > /root/.m2/settings.xml
+
+# 复制依赖文件
+COPY pom.xml .
+COPY mvnw .
+COPY .mvn .mvn
+
+# 下载依赖（利用Docker层缓存）
+RUN mvn dependency:go-offline -B
+
+# 复制源代码并构建
+COPY src src
+RUN mvn clean package -DskipTests -Dmaven.test.skip=true -Dspring.profiles.active=production
+
+# 运行阶段
+FROM openjdk:17-jre-slim
+
+# 创建非特权用户
+RUN groupadd -r appgroup && useradd -r -g appgroup appuser
+
+WORKDIR /app
+
+# 安装必要的运行时依赖
+RUN apt-get update && apt-get install -y \
+  curl \
+  dumb-init \
+  && rm -rf /var/lib/apt/lists/*
+
+# 复制构建产物
+COPY --from=builder /app/target/*.jar app.jar
+
+# 创建目录结构
+RUN mkdir -p /app/data /app/logs /app/config && \
+  chown -R appuser:appgroup /app
+
+# 复制配置文件
+COPY --chown=appuser:appgroup config/ /app/config/
+
+# 切换到非特权用户
+USER appuser
+
+# 暴露端口
+EXPOSE 8081
+
+# 健康检查
+HEALTHCHECK --interval=30s --timeout=30s --start-period=120s --retries=3 \
+  CMD curl -f http://localhost:8081/api/health || exit 1
+
+# 设置生产环境JVM参数
+ENV JAVA_OPTS="-server \
+  -Xms256m \
+  -Xmx512m \
+  -XX:+UseG1GC \
+  -XX:MaxGCPauseMillis=200 \
+  -XX:+UseStringDeduplication \
+  -XX:+OptimizeStringConcat \
+  -XX:+UseCompressedOops \
+  -XX:+UseCompressedClassPointers \
+  -Dfile.encoding=UTF-8 \
+  -Duser.timezone=Asia/Shanghai \
+  -Djava.security.egd=file:/dev/./urandom \
+  -Djava.awt.headless=true \
+  -Dspring.profiles.active=production"
+
+# 启动应用
+ENTRYPOINT ["dumb-init", "--"]
+CMD ["sh", "-c", "java $JAVA_OPTS -jar app.jar"]

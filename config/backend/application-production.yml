@@ -1,0 +1,171 @@
+# DevEnv 开源版本 - 生产环境配置
+# Spring Boot Production Configuration
+
+server:
+  port: 8081
+  servlet:
+    context-path: /api
+  compression:
+    enabled: true
+    mime-types:
+      - application/json
+      - application/xml
+      - text/html
+      - text/xml
+      - text/plain
+    min-response-size: 1024
+  tomcat:
+    accept-count: 200
+    max-connections: 8192
+    threads:
+      min-spare: 10
+      max: 200
+    connection-timeout: 20000
+
+spring:
+  profiles:
+    active: production
+  
+  # 数据源配置
+  datasource:
+    url: jdbc:mysql://mysql:3306/devenv_opensource?useUnicode=true&characterEncoding=UTF-8&useSSL=false&serverTimezone=Asia/Shanghai&allowPublicKeyRetrieval=true
+    username: devenv
+    driver-class-name: com.mysql.cj.jdbc.Driver
+    hikari:
+      pool-name: DevEnvHikariCP
+      maximum-pool-size: 20
+      minimum-idle: 5
+      idle-timeout: 300000
+      max-lifetime: 1800000
+      connection-timeout: 20000
+      validation-timeout: 5000
+      leak-detection-threshold: 60000
+
+  # Redis配置
+  data:
+    redis:
+      host: redis
+      port: 6379
+      timeout: 6000ms
+      lettuce:
+        pool:
+          max-active: 16
+          max-wait: -1ms
+          max-idle: 8
+          min-idle: 2
+
+  # JPA配置
+  jpa:
+    hibernate:
+      ddl-auto: validate  # 生产环境使用validate
+    show-sql: false
+    database-platform: org.hibernate.dialect.MySQL8Dialect
+    properties:
+      hibernate:
+        format_sql: false
+        use_sql_comments: false
+        jdbc:
+          batch_size: 20
+          order_inserts: true
+          order_updates: true
+        cache:
+          use_second_level_cache: true
+          region:
+            factory_class: org.hibernate.cache.jcache.JCacheRegionFactory
+
+  # 缓存配置
+  cache:
+    type: redis
+    redis:
+      time-to-live: 3600000  # 1小时
+      use-key-prefix: true
+      key-prefix: devenv:
+
+  # 文件上传配置
+  servlet:
+    multipart:
+      max-file-size: 10MB
+      max-request-size: 50MB
+      enabled: true
+
+  # Jackson配置
+  jackson:
+    default-property-inclusion: non_null
+    date-format: yyyy-MM-dd HH:mm:ss
+    time-zone: Asia/Shanghai
+
+# 日志配置
+logging:
+  level:
+    root: INFO
+    com.devenv: INFO
+    org.springframework.security: WARN
+    org.hibernate.SQL: WARN
+    org.hibernate.type.descriptor.sql.BasicBinder: WARN
+  pattern:
+    console: "%d{yyyy-MM-dd HH:mm:ss.SSS} [%thread] %-5level %logger{50} - %msg%n"
+    file: "%d{yyyy-MM-dd HH:mm:ss.SSS} [%thread] %-5level %logger{50} - %msg%n"
+  file:
+    name: /app/logs/devenv.log
+    max-size: 100MB
+    max-history: 30
+
+# 应用特定配置
+app:
+  jwt:
+    secret: ${JWT_SECRET:devenv-opensource-secret-key-for-jwt-token-generation-2024}
+    expiration: 86400  # 24小时
+  security:
+    cors:
+      allowed-origins: 
+        - http://localhost:3000
+        - http://localhost:80
+        - http://nginx:80
+      allowed-methods:
+        - GET
+        - POST
+        - PUT
+        - DELETE
+        - OPTIONS
+      allowed-headers: "*"
+      allow-credentials: true
+  
+  # 文件上传路径
+  upload:
+    path: /app/data/uploads/
+    max-size: 10485760  # 10MB
+
+# 监控和健康检查
+management:
+  endpoints:
+    web:
+      exposure:
+        include:
+          - health
+          - info
+          - metrics
+          - prometheus
+      base-path: /actuator
+  endpoint:
+    health:
+      show-details: when-authorized
+      show-components: always
+  metrics:
+    export:
+      prometheus:
+        enabled: true
+  health:
+    redis:
+      enabled: true
+    db:
+      enabled: true
+
+# Actuator信息
+info:
+  app:
+    name: DevEnv OpenSource
+    version: 2.0.0
+    description: 开发环境管理系统 - 开源版本
+  build:
+    artifact: devenv-opensource
+    version: 2.0.0

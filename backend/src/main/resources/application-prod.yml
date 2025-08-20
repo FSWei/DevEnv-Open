@@ -1,0 +1,105 @@
+# 生产环境配置
+
+spring:
+  datasource:
+    # 生产环境使用环境变量配置
+    url: ${DATABASE_URL}
+    username: ${DATABASE_USERNAME}
+    password: ${DATABASE_PASSWORD}
+    # 连接池配置
+    hikari:
+      minimum-idle: 5
+      maximum-pool-size: 20
+      idle-timeout: 300000
+      max-lifetime: 1200000
+      connection-timeout: 30000
+      
+  jpa:
+    hibernate:
+      ddl-auto: update  # 生产环境自动更新表结构（适用于开发和测试）
+    show-sql: false
+    
+  redis:
+    host: ${REDIS_HOST}
+    port: ${REDIS_PORT}
+    password: ${REDIS_PASSWORD}
+    lettuce:
+      pool:
+        max-active: 20
+        max-wait: -1ms
+        max-idle: 8
+        min-idle: 2
+
+devenv:
+  # 生产环境配置
+  debug: false
+  
+  # 脚本生成配置
+  script:
+    output-path: ${SCRIPT_OUTPUT_PATH:/app/data/scripts/}
+    
+  # 文件上传配置
+  upload:
+    path: ${UPLOAD_PATH:/app/data/uploads/}
+    
+  # JWT配置
+  jwt:
+    secret: ${JWT_SECRET}
+    expiration: ${JWT_EXPIRATION:86400000}  # 24小时
+    
+  # 安全配置
+  security:
+    password-min-length: 8
+    max-login-attempts: 3
+    lockout-duration: 900000  # 15分钟
+    
+  # 生产环境插件配置
+  plugins:
+    auth:
+      jwt:
+        expiration: 14400  # 4小时
+        refresh-expiration: 604800  # 7天
+    file:
+      max-size: 5242880  # 5MB
+    notification:
+      batch-max-size: 50
+
+# 生产环境日志配置
+logging:
+  level:
+    root: INFO
+    com.devenv: INFO
+    org.springframework.security: WARN
+  file:
+    name: /app/logs/devenv.log
+    max-size: 100MB
+    max-history: 30
+  pattern:
+    file: "%d{yyyy-MM-dd HH:mm:ss.SSS} [%thread] %-5level %logger{36} - %msg%n"
+
+# 生产环境管理端点
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,metrics
+      base-path: /actuator
+  endpoint:
+    health:
+      show-details: never
+  metrics:
+    export:
+      prometheus:
+        enabled: true
+
+# 服务器配置
+server:
+  # 生产环境错误页面
+  error:
+    whitelabel:
+      enabled: false
+  # 压缩配置
+  compression:
+    enabled: true
+    mime-types: text/html,text/xml,text/plain,text/css,text/javascript,application/javascript,application/json
+    min-response-size: 1024
